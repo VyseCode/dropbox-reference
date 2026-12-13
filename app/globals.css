@@ -1,0 +1,113 @@
+@import "tailwindcss";
+
+:root {
+  --bg-app: #f7f9fc;
+  --bg-rail: #ffffff;
+  --bg-panel: #ffffff;
+  --bg-hover: #f0f4fa;
+  --bg-active: #e3edfd;
+  --bg-input: #f0f4fa;
+  --text-primary: #1b2733;
+  --text-secondary: #4a5a6a;
+  --text-muted: #7d8fa3;
+  --border-subtle: #dfe7f0;
+  --border-strong: #c3d2e4;
+  --accent: #0061ff;
+  --accent-hover: #0052d6;
+  --accent-soft: #e8f0fe;
+  --danger: #d92d20;
+  --danger-soft: #fef3f2;
+  --success: #12805c;
+  --warning: #b54708;
+  --overlay: rgba(16, 42, 67, 0.45);
+  --toast-bg: #102a43;
+  --star: #d97706;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --shadow-menu: 0 4px 16px rgba(16, 42, 67, 0.14), 0 1px 4px rgba(16, 42, 67, 0.08);
+  --shadow-modal: 0 12px 40px rgba(16, 42, 67, 0.22), 0 2px 8px rgba(16, 42, 67, 0.1);
+}
+
+@theme inline {
+  --color-bg-app: var(--bg-app);
+  --color-bg-rail: var(--bg-rail);
+  --color-bg-panel: var(--bg-panel);
+  --color-bg-hover: var(--bg-hover);
+  --color-bg-active: var(--bg-active);
+  --color-bg-input: var(--bg-input);
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+  --color-border-subtle: var(--border-subtle);
+  --color-border-strong: var(--border-strong);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-overlay: var(--overlay);
+  --color-toast-bg: var(--toast-bg);
+  --color-star: var(--star);
+  --font-sans: var(--font-sans);
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --shadow-menu: var(--shadow-menu);
+  --shadow-modal: var(--shadow-modal);
+}
+
+html, body {
+  height: 100%;
+}
+
+body {
+  background: var(--bg-app);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@keyframes bx-fade-in {
+  from { opacity: 0; transform: translateY(4px) scale(0.99); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes bx-toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes bx-shimmer {
+  from { background-position: -400px 0; }
+  to { background-position: 400px 0; }
+}
+
+.bx-animate-in { animation: bx-fade-in 160ms ease-out; }
+.bx-toast-in { animation: bx-toast-in 180ms ease-out; }
+
+.bx-skeleton {
+  background: linear-gradient(90deg, var(--bg-hover) 25%, var(--border-subtle) 50%, var(--bg-hover) 75%);
+  background-size: 800px 100%;
+  animation: bx-shimmer 1.4s infinite linear;
+  border-radius: var(--radius-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bx-animate-in, .bx-toast-in, .bx-skeleton { animation: none; }
+  * { transition-duration: 0.01ms !important; }
+}
+
+.bx-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+.bx-scroll::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 4px; }
+.bx-scroll::-webkit-scrollbar-track { background: transparent; }
