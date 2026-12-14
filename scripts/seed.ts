@@ -180,10 +180,11 @@ async function main() {
 
   // Shares (idempotent by seedKey)
   const shareSpecs = [
-    { key: "share-q3", fileKey: "q3-plan", owner: demo, token: "bxdemo_q3launchplan7f3ka9", expiresDays: 30, views: 14, downloads: 3, password: null as string | null },
-    { key: "share-photos", fileKey: "cabin-trip", owner: demo, token: "bxdemo_cabintrip8d2me4", expiresDays: null as number | null, views: 42, downloads: 11, password: null },
-    { key: "share-press", fileKey: "press-kit", owner: demo, token: "bxdemo_presskit5t9qw2", expiresDays: 7, views: 6, downloads: 1, password: "press2026" },
-    { key: "share-expired", fileKey: "old-deck", owner: demo, token: "bxdemo_olddeck3x7pz1", expiresDays: -2, views: 9, downloads: 2, password: null },
+    { key: "share-q3", fileKey: "q3-plan", owner: demo, token: "bxdemo_q3launchplan7f3ka9", expiresDays: 30, views: 14, downloads: 3, password: null as string | null, title: "", message: "", accentColor: "#0061ff", logoInitial: "", maxDownloads: null as number | null, requireEmail: false, lastRecipientEmail: "" },
+    { key: "share-photos", fileKey: "cabin-trip", owner: demo, token: "bxdemo_cabintrip8d2me4", expiresDays: null as number | null, views: 42, downloads: 11, password: null, title: "", message: "", accentColor: "#0061ff", logoInitial: "", maxDownloads: null, requireEmail: false, lastRecipientEmail: "" },
+    { key: "share-press", fileKey: "press-kit", owner: demo, token: "bxdemo_presskit5t9qw2", expiresDays: 7, views: 6, downloads: 1, password: "press2026", title: "", message: "", accentColor: "#0061ff", logoInitial: "", maxDownloads: null, requireEmail: false, lastRecipientEmail: "" },
+    { key: "share-expired", fileKey: "old-deck", owner: demo, token: "bxdemo_olddeck3x7pz1", expiresDays: -2, views: 9, downloads: 2, password: null, title: "", message: "", accentColor: "#0061ff", logoInitial: "", maxDownloads: null, requireEmail: false, lastRecipientEmail: "" },
+    { key: "share-branded", fileKey: "hero-image", owner: demo, token: "bxdemo_heroassets9k2x7", expiresDays: 14, views: 5, downloads: 2, password: null, title: "Autumn campaign hero assets", message: "Hi! Here are the final hero images for the autumn campaign. Please download within two weeks — the link is capped at 5 downloads.", accentColor: "#b45309", logoInitial: "A", maxDownloads: 5, requireEmail: true, lastRecipientEmail: "client@example.test" },
   ];
   const fileIdByKey = new Map<string, Types.ObjectId>();
   const allFiles = await FileItem.find({ seedKey: { $regex: "^file:" } }).select("_id seedKey").lean().exec();
@@ -197,6 +198,8 @@ async function main() {
       seedKey: `share:${s.key}`, fileId, ownerId: s.owner, token: s.token,
       passwordHash: s.password ? await hashPassword(s.password) : null,
       expiresAt: s.expiresDays === null ? null : new Date(Date.now() + s.expiresDays * 24 * 60 * 60 * 1000),
+      title: s.title, message: s.message, accentColor: s.accentColor, logoInitial: s.logoInitial,
+      maxDownloads: s.maxDownloads, requireEmail: s.requireEmail, lastRecipientEmail: s.lastRecipientEmail,
       viewCount: s.views, downloadCount: s.downloads, createdAt: daysAgo(6),
     });
   }
@@ -259,7 +262,7 @@ async function main() {
   console.log("Seed complete:", JSON.stringify(counts, null, 2));
   console.log("Demo accounts (password for all):", DEMO_PASSWORD);
   for (const s of USER_SPECS) console.log(`  ${s.email} — ${s.name} (${s.plan})`);
-  console.log("Seeded share links: /s/bxdemo_q3launchplan7f3ka9 (open), /s/bxdemo_presskit5t9qw2 (password: press2026), /s/bxdemo_olddeck3x7pz1 (expired)");
+  console.log("Seeded share links: /s/bxdemo_q3launchplan7f3ka9 (open), /s/bxdemo_presskit5t9qw2 (password: press2026), /s/bxdemo_olddeck3x7pz1 (expired), /s/bxdemo_heroassets9k2x7 (branded, email-gated, cap 5)");
   process.exit(0);
 }
 

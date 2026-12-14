@@ -77,11 +77,24 @@ export function SharesView() {
                   <p className="truncate text-[13px] text-accent">{s.url}</p>
                   <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-text-muted">
                     <span className="inline-flex items-center gap-1"><IconEye size={12} /> {s.viewCount} views</span>
-                    <span className="inline-flex items-center gap-1"><IconDownload size={12} /> {s.downloadCount} downloads</span>
+                    <span className="inline-flex items-center gap-1"><IconDownload size={12} /> {s.downloadCount}{s.maxDownloads !== null ? ` / ${s.maxDownloads}` : ""} downloads</span>
                     {s.hasPassword ? <span className="inline-flex items-center gap-1"><IconLock size={12} /> Password</span> : null}
+                    {s.requireEmail ? <span>Email required</span> : null}
                     <span>{s.expiresAt ? `Expires ${formatDate(s.expiresAt)}` : "No expiry"}</span>
                     {expired ? <Badge tone="danger">Expired</Badge> : null}
+                    {s.maxDownloads !== null && s.downloadsRemaining === 0 ? <Badge tone="danger">Cap reached</Badge> : null}
                   </p>
+                  {s.maxDownloads !== null ? (
+                    <div className="mt-1.5 h-1.5 w-44 overflow-hidden rounded-full bg-bg-hover" role="progressbar" aria-valuenow={s.downloadCount} aria-valuemin={0} aria-valuemax={s.maxDownloads} aria-label="Downloads used">
+                      <div className="h-full rounded-full bg-accent" style={{ width: `${Math.min(100, Math.round((s.downloadCount / s.maxDownloads) * 100))}%` }} />
+                    </div>
+                  ) : null}
+                  {s.title || s.lastRecipientEmail ? (
+                    <p className="mt-1 truncate text-xs text-text-muted">
+                      {s.title ? `“${s.title}”` : ""}
+                      {s.lastRecipientEmail ? `${s.title ? " · " : ""}Last recipient: ${s.lastRecipientEmail}` : ""}
+                    </p>
+                  ) : null}
                 </div>
                 <div className="flex gap-1">
                   <Button size="sm" variant="secondary" onClick={() => void copyLink(s.url)}><IconCopy size={14} /> Copy</Button>

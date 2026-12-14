@@ -12,24 +12,46 @@ import { formatBytes, formatDate } from "@/components/ui/primitives";
 interface PublicResult {
   file: FileDTO;
   requiresPassword: boolean;
+  requiresEmail: boolean;
   downloadCount: number;
   viewCount: number;
+  maxDownloads: number | null;
+  downloadsRemaining: number | null;
+  title: string;
+  message: string;
+  accentColor: string;
+  logoInitial: string;
+}
+
+interface DownloadResult {
+  file: FileDTO;
+  downloadCount: number;
+  downloadsRemaining: number | null;
+  maxDownloads: number | null;
 }
 
 export default function PublicSharePage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = use(params);
   const toast = useToast();
   const [password, setPassword] = useState("");
+  const [email, setEmail] = useState("");
   const [result, setResult] = useState<PublicResult | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [downloaded, setDownloaded] = useState(false);
 
-  const load = async (pw?: string) => {
+  const accent = result?.accentColor || "#0061ff";
+  const logoInitial = result?.logoInitial || "";
+  const displayTitle = result?.title || result?.file.name || "Boxdrop shared link";
+
+  const load = async (pw?: string, em?: string) => {
     setBusy(true);
     setError("");
     try {
-      const res = await api.post<PublicResult>(`/api/s/${token}`, pw ? { password: pw } : {});
+      const body: Record<string, string> = {};
+      if (pw) body.password = pw;
+      if (em) body.email = em;
+      const res = await api.post<PublicResult>(`/api/s/${token}`, body);
       setResult(res);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not open this link");
@@ -38,10 +60,14 @@ export default function PublicSharePage({ params }: { params: Promise<{ token: s
 
   const doDownload = async () => {
     setBusy(true);
+    setError("");
     try {
-      const res = await api.post<{ file: FileDTO; downloadCount: number }>(`/api/shares/${token}/download`, password ? { password } : {});
+      const body: Record<string, string> = {};
+      if (password) body.password = password;
+      if (email) body.email = email;
+      const res = await api.post<DownloadResult>(`/api/shares/${token}/download`, body);
       setDownloaded(true);
-      setResult((r) => (r ? { ...r, downloadCount: res.downloadCount } : r));
+      setResult((r) => (r ? { ...r, downloadCount: res.downloadCount, downloadsRemaining: res.downloadsRemaining, maxDownloads: res.maxDownloads } : r));
       toast("Simulated download complete");
     } catch (e) {
       toast(e instanceof Error ? e.message : "Download failed", "error");
@@ -52,12 +78,19 @@ export default function PublicSharePage({ params }: { params: Promise<{ token: s
     <div className="flex min-h-dvh items-center justify-center bg-bg-app px-4 py-10">
       <div className="w-full max-w-lg">
         <div className="mb-6 flex flex-col items-center text-center">
-          <LogoMark size={40} />
-          <h1 className="mt-3 text-xl font-bold text-text-primary">Boxdrop shared link</h1>
+          {logoInitial ? (
+            <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-lg text-lg font-bold text-white" style={{ backgroundColor: accent }}>{logoInitial}</span>
+          ) : (
+            <LogoMark size={40} />
+          )}
+          <h1 className="mt-3 text-xl font-bold text-text-primary">{result ? displayTitle : "Boxdrop shared link"}</h1>
           <p className="mt-1 text-sm text-text-secondary">Someone shared a file with you. Files here are simulated metadata.</p>
         </div>
 
         <div className="rounded-lg border border-border-subtle bg-bg-panel p-6 shadow-menu">
+          {result?.message ? (
+            <p className="mb-4 rounded-md px-3 py-2 text-sm text-text-secondary" style={{ backgroundColor: `${accent}14`, borderLeft: `3px solid ${accent}` }}>{result.message}</p>
+          ) : null}
           {!result ? (
             <div className="space-y-4">
               <p className="text-sm text-text-secondary">Open the link to preview the shared item. If it is password-protected, enter the password first.</p>
@@ -71,8 +104,18 @@ export default function PublicSharePage({ params }: { params: Promise<{ token: s
             <div className="space-y-4">
               <p className="flex items-center gap-2 text-sm text-text-secondary"><IconLock size={16} /> This link is password-protected.</p>
               <Input label="Password" name="sharePassword" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+              {result.requiresEmail ? (
+                <Input label="Your email (required by the sender)" name="shareEmail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.test" hint="Recorded as fictional metadata for the sender — nothing is sent to it." />
+              ) : null}
               {error ? <p role="alert" className="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p> : null}
-              <Button className="w-full" loading={busy} onClick={() => void load(password)}>Unlock</Button>
+              <Button className="w-full" loading={busy} onClick={() => void load(password, result.requiresEmail ? email || undefined : undefined)}>Unlock</Button>
+            </div>
+          ) : result.requiresEmail ? (
+            <div className="space-y-4">
+              <p className="text-sm text-text-secondary">The sender asks for your email before this transfer opens. It is stored as fictional metadata only — no email is sent.</p>
+              <Input label="Your email" name="shareEmail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.test" />
+              {error ? <p role="alert" className="rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p> : null}
+              <Button className="w-full" loading={busy} onClick={() => void load(password || undefined, email || undefined)}>Continue</Button>
             </div>
           ) : (
             <div>
@@ -86,6 +129,7 @@ export default function PublicSharePage({ params }: { params: Promise<{ token: s
                   <p className="mt-1 flex flex-wrap gap-2">
                     <Badge tone="neutral"><IconEye size={11} /> {result.viewCount} views</Badge>
                     <Badge tone="accent"><IconDownload size={11} /> {result.downloadCount} downloads</Badge>
+                    {result.maxDownloads !== null ? <Badge tone="warning">{result.downloadsRemaining ?? 0} of {result.maxDownloads} downloads left</Badge> : null}
                     <Badge>Simulated</Badge>
                   </p>
                 </div>
@@ -93,7 +137,8 @@ export default function PublicSharePage({ params }: { params: Promise<{ token: s
               {result.file.contentText ? (
                 <pre className="mt-4 max-h-56 overflow-y-auto bx-scroll rounded-md bg-bg-hover p-3 text-[13px] whitespace-pre-wrap text-text-primary">{result.file.contentText}</pre>
               ) : null}
-              <Button className="mt-5 w-full" loading={busy} onClick={() => void doDownload()}>
+              {error ? <p role="alert" className="mt-3 rounded-md bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p> : null}
+              <Button className="mt-5 w-full" loading={busy} onClick={() => void doDownload()} style={{ backgroundColor: accent }}>
                 <IconDownload size={16} /> {downloaded ? "Download again (simulated)" : "Download (simulated)"}
               </Button>
               {downloaded ? <p className="mt-2 text-center text-[13px] text-success">Download recorded — the owner can see the counter go up.</p> : null}

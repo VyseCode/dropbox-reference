@@ -56,6 +56,7 @@ Tier 0 = core loop · Tier 1 = product completeness · Tier 2 = depth · Tier 3 
 | 33 | Folder members + roles | Owner | Invite by email, role viewer/editor, remove, change role | `POST/PATCH/DELETE /api/files/:id/members` | Share dialog → People | Unknown email 404, self-invite 400, viewer edit 403 | 1 |
 | 34 | Shared folder editing | Editor member | Editor can create/rename inside shared folder | Files API with membership authz | Shared folder browse | Viewer create → 403 | 1 |
 | 35 | Quick-share code panel ★ | Owner | SVG pattern code drawn from token hash (fictional QR-style) | Client-rendered from token | Share dialog | Labeled fictional | ★2 |
+| 52 | Branded transfer links | Owner/editor | Title, message, accent color + logo initial, download cap, require-email gate on share links | `POST /api/shares` branding fields; cap enforced atomically in `shares-service` (410 at cap) | Share dialog branding controls + live preview, public `/s/:token` page, My share links cap progress | Legacy links render with defaults; email gate 400 without email; cap race-safe via conditional `$inc` | 1 |
 
 ## Activity, insights, collections (creative)
 

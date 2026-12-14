@@ -24,6 +24,7 @@ Boxdrop is an independent reference implementation inspired by Dropbox web, buil
 
 ### Sharing
 - Share links with expiry (1/7/30 days or never) and optional password; public landing page at `/s/:token`
+- Branded transfers: optional display title, sender message, accent color + logo initial, a download cap (enforced atomically — 410 once reached), and a require-email gate (recipient email stored as fictional metadata, never sent to); "My share links" shows cap progress and the last recipient
 - Transfer counters: views and downloads increment atomically; expired links return 410
 - Revoke links; "My share links" view lists all links with counters
 - Folder/file members with viewer/editor roles (invite by email, change role, remove) — enforced server-side
@@ -93,9 +94,9 @@ All seeded accounts share the password **`Demo1234!`** (bcrypt-hashed in the DB)
 | `sam@example.test` | Sam Okafor | basic | Editor on Photos |
 | `lena@example.test` | Lena Fischer | plus | Plain account with an empty workspace (empty states) |
 
-Seeded share links: `/s/bxdemo_q3launchplan7f3ka9` (open), `/s/bxdemo_cabintrip8d2me4` (open, no expiry), `/s/bxdemo_presskit5t9qw2` (password `press2026`), `/s/bxdemo_olddeck3x7pz1` (expired → 410).
+Seeded share links: `/s/bxdemo_q3launchplan7f3ka9` (open), `/s/bxdemo_cabintrip8d2me4` (open, no expiry), `/s/bxdemo_presskit5t9qw2` (password `press2026`), `/s/bxdemo_olddeck3x7pz1` (expired → 410), `/s/bxdemo_heroassets9k2x7` (branded transfer: email-gated, download cap 5, 2 used).
 
-Seed counts (verified by running `npm run seed` twice): **6 users, 57 files/folders, 4 shares, 3 smart collections, 10 activity events.**
+Seed counts (verified by running `npm run seed` twice): **6 users, 57 files/folders, 5 shares, 3 smart collections, 10 activity events.**
 
 ## Checks
 
@@ -137,7 +138,8 @@ All responses use the envelope `{ ok: true, data, meta? }` or `{ ok: false, erro
 | GET/POST | `/api/files/:id/members` | yes | List members / invite by email+role | 404 unknown email, 409 duplicate |
 | PATCH/DELETE | `/api/files/:id/members/:userId` | yes | Change role / remove member | 403 non-owner |
 | GET | `/api/shares` | yes | My share links with counters | — |
-| POST | `/api/shares` | yes | Create link (`fileId`, `expiresInDays?`, `password?`) | 403 viewer |
+| POST | `/api/shares` | yes | Create link (`fileId`, `expiresInDays?`, `password?`, branding: `title?`, `message?`, `accentColor?`, `logoInitial?`, `maxDownloads?`, `requireEmail?`) | 403 viewer, 400 bad branding |
+| POST | `/api/s/:token` | no | Public link access (view counter++; email gate returns `requiresEmail`) | 401 wrong password, 410 expired/capped/gone |
 | DELETE | `/api/shares/:id` | yes | Revoke link | 404 foreign link |
 | POST | `/api/s/:token` | no | Public link access (view counter++) | 401 wrong password, 410 expired/gone |
 | POST | `/api/shares/:token/download` | no | Simulated download (counter++) | 401/410 as above |

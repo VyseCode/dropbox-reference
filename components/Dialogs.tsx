@@ -247,6 +247,12 @@ export function ShareDialog({ file, onClose, onChanged }: { file: FileDTO | null
   const [role, setRole] = useState<"viewer" | "editor">("viewer");
   const [expiry, setExpiry] = useState("7");
   const [password, setPassword] = useState("");
+  const [title, setTitle] = useState("");
+  const [message, setMessage] = useState("");
+  const [accentColor, setAccentColor] = useState("#0061ff");
+  const [logoInitial, setLogoInitial] = useState("");
+  const [maxDownloads, setMaxDownloads] = useState("");
+  const [requireEmail, setRequireEmail] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -267,6 +273,7 @@ export function ShareDialog({ file, onClose, onChanged }: { file: FileDTO | null
     const t = setTimeout(() => {
       if (cancelled) return;
       setError(""); setEmail(""); setPassword("");
+      setTitle(""); setMessage(""); setAccentColor("#0061ff"); setLogoInitial(""); setMaxDownloads(""); setRequireEmail(false);
       void load(file.id);
     }, 0);
     return () => { cancelled = true; clearTimeout(t); };
@@ -281,6 +288,16 @@ export function ShareDialog({ file, onClose, onChanged }: { file: FileDTO | null
       const body: Record<string, unknown> = { fileId: file.id };
       if (expiry !== "never") body.expiresInDays = Number(expiry);
       if (password) body.password = password;
+      if (title.trim()) body.title = title.trim();
+      if (message.trim()) body.message = message.trim();
+      body.accentColor = accentColor;
+      if (logoInitial.trim()) body.logoInitial = logoInitial.trim().toUpperCase();
+      if (maxDownloads.trim() !== "") {
+        const cap = Number(maxDownloads);
+        if (!Number.isInteger(cap) || cap < 1) { setError("Download cap must be a whole number of at least 1"); setBusy(false); return; }
+        body.maxDownloads = cap;
+      }
+      if (requireEmail) body.requireEmail = true;
       await api.post("/api/shares", body);
       toast("Share link created");
       setPassword("");
@@ -386,6 +403,32 @@ export function ShareDialog({ file, onClose, onChanged }: { file: FileDTO | null
             <Input label="Password (optional, simulated)" name="sharePassword" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Leave blank for open link" />
             <div className="flex items-end"><Button loading={busy} onClick={() => void createLink()}>Create link</Button></div>
           </div>
+          <div className="mt-4 rounded-md border border-border-subtle px-3 py-3">
+            <p className="mb-2 text-[13px] font-medium text-text-primary">Branding &amp; delivery (optional)</p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Input label="Display title" name="shareTitle" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder="e.g. Q3 launch assets" />
+              <div className="grid grid-cols-[auto_1fr] items-end gap-2">
+                <div>
+                  <label htmlFor="shareAccent" className="mb-1.5 block text-[13px] font-medium text-text-primary">Accent color</label>
+                  <input id="shareAccent" name="shareAccent" type="color" value={accentColor} onChange={(e) => setAccentColor(e.target.value)} className="h-10 w-12 cursor-pointer rounded-md border border-border-strong bg-bg-panel" />
+                </div>
+                <Input label="Logo initial (1 char)" name="shareLogoInitial" value={logoInitial} onChange={(e) => setLogoInitial(e.target.value.slice(0, 1))} maxLength={1} placeholder="A" />
+              </div>
+              <Input label="Max downloads (blank = unlimited)" name="shareMaxDownloads" type="number" min="1" value={maxDownloads} onChange={(e) => setMaxDownloads(e.target.value)} placeholder="Unlimited" />
+              <label className="flex items-center gap-2 self-end pb-2 text-[13px] text-text-primary">
+                <input type="checkbox" checked={requireEmail} onChange={(e) => setRequireEmail(e.target.checked)} className="h-4 w-4 accent-accent" />
+                Require recipient email (simulated — nothing is sent)
+              </label>
+            </div>
+            <Textarea label="Sender message" name="shareMessage" value={message} onChange={(e) => setMessage(e.target.value)} maxLength={500} rows={2} placeholder="A short note shown on the transfer page…" />
+            <div className="mt-2 flex items-center gap-2 rounded-md px-3 py-2" style={{ backgroundColor: `${accentColor}14`, borderLeft: `3px solid ${accentColor}` }}>
+              <span aria-hidden="true" className="flex h-7 w-7 shrink-0 items-center justify-center rounded text-sm font-bold text-white" style={{ backgroundColor: accentColor }}>{logoInitial.trim().toUpperCase() || "B"}</span>
+              <span className="min-w-0">
+                <span className="block truncate text-[13px] font-medium text-text-primary">{title.trim() || file.name}</span>
+                <span className="block truncate text-xs text-text-muted">{message.trim() || "Preview — recipients see your title, message, and accent color."}</span>
+              </span>
+            </div>
+          </div>
           {error ? <p role="alert" className="mt-2 text-sm text-danger">{error}</p> : null}
           {shares.length > 0 ? (
             <ul className="mt-3 space-y-3">
@@ -396,10 +439,13 @@ export function ShareDialog({ file, onClose, onChanged }: { file: FileDTO | null
                     <p className="truncate text-sm font-medium text-accent">{origin}{s.url}</p>
                     <p className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-text-muted">
                       <span className="inline-flex items-center gap-1"><IconEye size={12} /> {s.viewCount} views</span>
-                      <span className="inline-flex items-center gap-1"><IconDownload size={12} /> {s.downloadCount} downloads</span>
+                      <span className="inline-flex items-center gap-1"><IconDownload size={12} /> {s.downloadCount}{s.maxDownloads !== null ? ` / ${s.maxDownloads}` : ""} downloads</span>
                       {s.hasPassword ? <span className="inline-flex items-center gap-1"><IconLock size={12} /> Password</span> : null}
+                      {s.requireEmail ? <span>Email required</span> : null}
                       <span>{s.expiresAt ? `Expires ${formatDate(s.expiresAt)}` : "No expiry"}</span>
+                      {s.maxDownloads !== null && s.downloadsRemaining === 0 ? <Badge tone="danger">Cap reached</Badge> : null}
                     </p>
+                    {s.title ? <p className="mt-0.5 truncate text-xs text-text-secondary">“{s.title}”{s.lastRecipientEmail ? ` · last recipient ${s.lastRecipientEmail}` : ""}</p> : null}
                     <p className="text-[11px] text-text-muted">Quick-share code is a fictional pattern — not scannable.</p>
                   </div>
                   <div className="flex gap-1">
