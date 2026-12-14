@@ -48,6 +48,13 @@ export const createShareSchema = z.object({
   fileId: objectId,
   expiresInDays: z.number().int().min(1).max(365).optional(),
   password: z.string().min(4).max(64).optional(),
+  // Branded transfer fields (optional; legacy links keep working with defaults).
+  title: z.string().trim().max(120).optional(),
+  message: z.string().trim().max(500).optional(),
+  accentColor: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Accent color must be a #rrggbb hex value").optional(),
+  logoInitial: z.string().trim().regex(/^[A-Za-z0-9]$/, "Logo initial must be a single letter or digit").transform((v) => v.toUpperCase()).optional(),
+  maxDownloads: z.number().int().min(1).max(100000).nullable().optional(),
+  requireEmail: z.boolean().optional(),
 }).strict();
 
 export const addMemberSchema = z.object({
@@ -72,6 +79,7 @@ export const upgradePlanSchema = z.object({
 
 export const publicShareAccessSchema = z.object({
   password: z.string().max(64).optional(),
+  email: z.string().trim().toLowerCase().email().max(254).optional(),
 }).strict().optional();
 
 export const listFilesQuerySchema = z.object({

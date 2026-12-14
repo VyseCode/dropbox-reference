@@ -7,6 +7,6 @@ export const POST = withErrors(async (req, ctx) => {
   await connectDB();
   const { token } = await ctx.params;
   const body = publicShareAccessSchema.parse(await req.json().catch(() => ({})));
-  const result = await accessPublicShare(token, body?.password);
+  const result = await accessPublicShare(token, body?.password, body?.email);
   return ok(result);
 });

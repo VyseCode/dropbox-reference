@@ -62,7 +62,11 @@ export function fileDTO(doc: WithId<FileItemDoc>, userId: string, roleOverride?:
   };
 }
 
+export const DEFAULT_ACCENT_COLOR = "#0061ff";
+
 export function shareDTO(doc: WithId<ShareDoc>, fileName: string): ShareDTO {
+  const downloadCount = doc.downloadCount ?? 0;
+  const maxDownloads = doc.maxDownloads ?? null;
   return {
     id: idStr(doc._id),
     fileId: idStr(doc.fileId),
@@ -71,8 +75,16 @@ export function shareDTO(doc: WithId<ShareDoc>, fileName: string): ShareDTO {
     url: `/s/${doc.token}`,
     hasPassword: Boolean(doc.passwordHash),
     expiresAt: doc.expiresAt ? iso(doc.expiresAt) : null,
+    title: doc.title ?? "",
+    message: doc.message ?? "",
+    accentColor: doc.accentColor || DEFAULT_ACCENT_COLOR,
+    logoInitial: doc.logoInitial ?? "",
+    maxDownloads,
+    downloadsRemaining: maxDownloads === null ? null : Math.max(0, maxDownloads - downloadCount),
+    requireEmail: Boolean(doc.requireEmail),
+    lastRecipientEmail: doc.lastRecipientEmail ?? "",
     viewCount: doc.viewCount ?? 0,
-    downloadCount: doc.downloadCount ?? 0,
+    downloadCount,
     createdAt: iso(doc.createdAt),
   };
 }
