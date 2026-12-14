@@ -53,6 +53,14 @@ export interface ShareDTO {
   url: string;
   hasPassword: boolean;
   expiresAt: string | null;
+  title: string;
+  message: string;
+  accentColor: string;
+  logoInitial: string;
+  maxDownloads: number | null;
+  downloadsRemaining: number | null;
+  requireEmail: boolean;
+  lastRecipientEmail: string;
   viewCount: number;
   downloadCount: number;
   createdAt: string;
