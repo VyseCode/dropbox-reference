@@ -5,7 +5,7 @@ import type { FileDTO } from "@/lib/domain/types";
 import { Badge, Button, EmptyState, IconButton, Menu, MenuItem, formatBytes, formatDate } from "./ui/primitives";
 import { FileKindIcon, kindLabel } from "./FileIcon";
 import {
-  IconChevronDown, IconCopy, IconDotsH, IconFolder, IconGrid, IconLink, IconList,
+  IconChevronDown, IconComment, IconCopy, IconDotsH, IconFolder, IconGrid, IconLink, IconList,
   IconMove, IconRename, IconRestore, IconSearch, IconShare, IconStar, IconStarFilled, IconTrash,
 } from "./icons";
 
@@ -206,6 +206,7 @@ export function FileBrowser(p: Props) {
                     <span className="flex items-center gap-2">
                       <span className="truncate text-sm font-medium text-text-primary">{f.name}</span>
                       {f.memberCount > 0 ? <Badge tone="accent"><IconShare size={11} /> Shared</Badge> : null}
+                      {f.commentCount > 0 ? <Badge tone="neutral"><IconComment size={11} /> {f.commentCount}</Badge> : null}
                       {f.myRole === "viewer" ? <Badge>View only</Badge> : null}
                     </span>
                     <span className="block text-xs text-text-muted md:hidden">{formatDate(f.updatedAt)} · {f.kind === "folder" ? "Folder" : formatBytes(f.sizeBytes)}</span>
@@ -248,6 +249,7 @@ export function FileBrowser(p: Props) {
               <p className="mt-3 truncate text-sm font-medium text-text-primary" title={f.name}>{f.name}</p>
               <p className="mt-0.5 text-xs text-text-muted">{kindLabel(f.kind)} · {f.kind === "folder" ? formatDate(f.updatedAt) : formatBytes(f.sizeBytes)}</p>
               {f.memberCount > 0 ? <p className="mt-1.5"><Badge tone="accent"><IconLink size={11} /> Shared</Badge></p> : null}
+              {f.commentCount > 0 ? <p className="mt-1.5"><Badge tone="neutral"><IconComment size={11} /> {f.commentCount} comment{f.commentCount === 1 ? "" : "s"}</Badge></p> : null}
             </div>
           ))}
         </div>

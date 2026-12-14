@@ -81,3 +81,4 @@ Tier 0 = core loop · Tier 1 = product completeness · Tier 2 = depth · Tier 3 
 | 48 | Loading skeletons | User | Geometry-mirroring skeletons | Client | Lists/panels | — | 3 |
 | 49 | Empty states | User | Icon + copy + CTA per view | Client | Every list view | — | 3 |
 | 50 | Simulated labeling | All | "Simulated file — no real upload" badges | Client | Preview, create dialog | — | 1 |
+| 51 | Per-file comments | Viewer+ | Post text comment (≤1,000 chars) with @mentions; edit own; resolve/reopen (editor/owner); soft-delete (author/owner) | `GET/POST /api/files/:id/comments`, `PATCH/DELETE .../:cid` | Preview panel → Comments, count badge in list/grid | Stranger/trashed 404, non-author edit 403, viewer resolve 403 | 1 |

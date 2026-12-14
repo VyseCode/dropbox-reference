@@ -60,6 +60,7 @@ export const IconPdf = (p: P) => base(p, <><path d="M6 2h8l4 4v16H6V2Z" /><path 
 export const IconAlert = (p: P) => base(p, <><path d="M12 3 2.5 20h19L12 3Z" /><path d="M12 10v4M12 17.5h.01" /></>);
 export const IconInfo = (p: P) => base(p, <><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></>);
 export const IconKeyboard = (p: P) => base(p, <><rect x="2" y="6" width="20" height="12" rx="2" /><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M6 14h.01M18 14h.01M9 14h6" /></>);
+export const IconComment = (p: P) => base(p, <><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1.1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5Z" /></>);
 
 export function LogoMark({ size = 28 }: { size?: number }) {
   return (

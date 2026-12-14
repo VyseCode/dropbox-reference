@@ -17,6 +17,7 @@ import { FileItem } from "@/models/FileItem";
 import { Share } from "@/models/Share";
 import { Activity, type ActivityType } from "@/models/Activity";
 import { Collection } from "@/models/Collection";
+import { Comment } from "@/models/Comment";
 
 const DEMO_PASSWORD = "Demo1234!";
 
@@ -201,6 +202,27 @@ async function main() {
     });
   }
 
+  // Per-file comments (idempotent by seedKey) — demo thread on the Q3 launch plan
+  const commentSpecs = [
+    { key: "cmt-q3-1", fileKey: "q3-plan", author: maya, authorName: "Maya Chen", body: "@Alex can we lock the GA date? Eng needs two weeks of buffer after pricing.", ageDays: 2, resolvedDays: null as number | null },
+    { key: "cmt-q3-2", fileKey: "q3-plan", author: demo, authorName: "Alex Rivera", body: "Locked: GA moves to Sep 16. I updated the milestones above.", ageDays: 2, resolvedDays: null },
+    { key: "cmt-q3-3", fileKey: "q3-plan", author: jonas, authorName: "Jonas Weber", body: "Numbers look right — the activation cohort chart matches the metrics sheet.", ageDays: 1, resolvedDays: 1 },
+    { key: "cmt-budget-1", fileKey: "budget", author: demo, authorName: "Alex Rivera", body: "Marketing is 8% over plan — @Maya flagging for the budget review.", ageDays: 1, resolvedDays: null },
+  ];
+  for (const c of commentSpecs) {
+    const existing = await Comment.findOne({ seedKey: `comment:${c.key}` }).select("_id").lean().exec();
+    if (existing) continue;
+    const fileId = fileIdByKey.get(c.fileKey);
+    if (!fileId) continue;
+    const ts = daysAgo(c.ageDays);
+    await Comment.create({
+      seedKey: `comment:${c.key}`, fileId, authorId: c.author, authorName: c.authorName,
+      body: c.body, resolvedAt: c.resolvedDays === null ? null : daysAgo(c.resolvedDays),
+      resolvedBy: c.resolvedDays === null ? null : c.author,
+      createdAt: ts, updatedAt: ts,
+    });
+  }
+
   // Smart collections
   const collectionSpecs = [
     { key: "col-recent-docs", name: "Recent docs", ruleKinds: ["doc"], maxAgeDays: 30, minSizeBytes: null as number | null },
@@ -254,6 +276,7 @@ async function main() {
     files: await FileItem.countDocuments({ seedKey: { $regex: "^file:" } }),
     shares: await Share.countDocuments({ seedKey: { $regex: "^share:" } }),
     collections: await Collection.countDocuments({ seedKey: { $regex: "^collection:" } }),
+    comments: await Comment.countDocuments({ seedKey: { $regex: "^comment:" } }),
     activity: await Activity.countDocuments({ seedKey: { $regex: "^activity:" } }),
   };
   console.log("Seed complete:", JSON.stringify(counts, null, 2));
