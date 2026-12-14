@@ -5,6 +5,7 @@ import type { ActivityDTO, FileDTO, FileVersionDTO } from "@/lib/domain/types";
 import { api, qs } from "@/lib/api-client";
 import { Badge, Button, IconButton, Textarea, formatBytes, formatDateTime, timeAgo } from "./ui/primitives";
 import { FileKindIcon, kindLabel } from "./FileIcon";
+import { CommentsSection } from "./CommentsSection";
 import { useToast } from "./Toasts";
 import {
   IconActivity, IconCopy, IconHistory, IconLink, IconMove, IconRename, IconRestore,
@@ -156,6 +157,7 @@ export function PreviewPanel(p: Props) {
           <MetaRow label="Your access" value={f.myRole === "owner" ? "Owner" : f.myRole === "editor" ? "Editor" : "Viewer"} />
           <MetaRow label="Members" value={String(f.memberCount)} />
           <MetaRow label="Versions" value={String(f.versionCount)} />
+          <MetaRow label="Comments" value={String(f.commentCount)} />
         </dl>
       </div>
 
@@ -210,6 +212,8 @@ export function PreviewPanel(p: Props) {
           ) : null}
         </div>
       ) : null}
+
+      <CommentsSection key={f.id} fileId={f.id} trashed={Boolean(f.trashedAt)} />
 
       <div className="border-t border-border-subtle px-4 py-3 pb-6">
         <h4 className="mb-2 flex items-center gap-2 text-[11px] font-semibold tracking-wider text-text-muted uppercase"><IconActivity size={14} /> Activity</h4>

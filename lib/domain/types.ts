@@ -32,6 +32,7 @@ export interface FileDTO {
   myRole: "owner" | "editor" | "viewer";
   memberCount: number;
   versionCount: number;
+  commentCount: number;
   createdAt: string;
   updatedAt: string;
 }
@@ -43,6 +44,20 @@ export interface FileVersionDTO {
   note: string;
   createdByName: string;
   createdAt: string;
+}
+
+export interface CommentDTO {
+  id: string;
+  fileId: string;
+  authorId: string;
+  authorName: string;
+  body: string;
+  resolvedAt: string | null;
+  resolvedBy: string | null;
+  isMine: boolean;
+  canResolve: boolean;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface ShareDTO {

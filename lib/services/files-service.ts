@@ -1,5 +1,6 @@
 import { Types } from "mongoose";
 import { FileItem, type FileItemDoc } from "@/models/FileItem";
+import { Comment } from "@/models/Comment";
 import { User } from "@/models/User";
 import { badRequest, conflict, forbidden, notFound } from "@/lib/errors";
 import { clampLimit, cleanSearch, decodeCursor, encodeCursor, escapeRegex } from "@/lib/pagination";
@@ -28,7 +29,7 @@ function maxRole(a: MyRole | null, b: MyRole | null): MyRole | null {
  * is explicit. Returns 404 (ownership hiding) when the caller has no grant, or
  * when any ancestor folder is trashed (contents of a trashed folder are hidden).
  */
-async function loadVisible(userId: string, id: string): Promise<{ doc: WithId<FileItemDoc>; role: MyRole }> {
+export async function loadVisible(userId: string, id: string): Promise<{ doc: WithId<FileItemDoc>; role: MyRole }> {
   if (!Types.ObjectId.isValid(id)) throw notFound("File not found");
   const doc = (await FileItem.findById(id).select(FILE_PROJECTION).lean().exec()) as WithId<FileItemDoc> | null;
   if (!doc) throw notFound("File not found");
@@ -209,17 +210,26 @@ export async function listFiles(
       v: sort === "size" ? (last.sizeBytes ?? 0) : sort === "name" ? (last.nameLower ?? last.name.toLowerCase()) : undefined,
     });
   }
+  // Comment counts for the page in one grouped query (soft-deleted excluded).
+  const counts = page.length > 0
+    ? await Comment.aggregate<{ _id: Types.ObjectId; n: number }>([
+        { $match: { fileId: { $in: page.map((d) => d._id) }, deletedAt: null } },
+        { $group: { _id: "$fileId", n: { $sum: 1 } } },
+      ])
+    : [];
+  const countById = new Map(counts.map((c) => [idStr(c._id), c.n]));
   // Effective roles for shared descendants need ancestor resolution; resolve per item only when not owner.
   const items: FileDTO[] = [];
   for (const d of page) {
+    const cc = countById.get(idStr(d._id)) ?? 0;
     if (idStr(d.ownerId) === userId) {
-      items.push(fileDTO(d, userId, "owner"));
+      items.push(fileDTO(d, userId, "owner", cc));
     } else {
       try {
         const { role } = await loadVisible(userId, idStr(d._id));
-        items.push(fileDTO(d, userId, role));
+        items.push(fileDTO(d, userId, role, cc));
       } catch {
-        items.push(fileDTO(d, userId, "viewer"));
+        items.push(fileDTO(d, userId, "viewer", cc));
       }
     }
   }
@@ -228,7 +238,8 @@ export async function listFiles(
 
 export async function getFile(userId: string, id: string): Promise<FileDTO> {
   const { doc, role } = await loadVisible(userId, id);
-  return fileDTO(doc, userId, role);
+  const commentCount = await Comment.countDocuments({ fileId: doc._id, deletedAt: null });
+  return fileDTO(doc, userId, role, commentCount);
 }
 
 export async function getPath(userId: string, id: string): Promise<{ id: string; name: string; kind: string }[]> {
@@ -476,6 +487,7 @@ export async function deleteForever(userId: string, id: string): Promise<void> {
   await collect(id);
   const { Share } = await import("@/models/Share");
   await Share.deleteMany({ fileId: { $in: ids.map((x) => new Types.ObjectId(x)) } });
+  await Comment.deleteMany({ fileId: { $in: ids.map((x) => new Types.ObjectId(x)) } });
   await FileItem.deleteMany({ _id: { $in: ids.map((x) => new Types.ObjectId(x)) } });
   await logActivity({ userId, actorName: await actorName(userId), type: "file.deleted", fileId: id, fileName: doc.name, detail: "Deleted forever" });
 }

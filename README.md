@@ -21,6 +21,7 @@ Boxdrop is an independent reference implementation inspired by Dropbox web, buil
 - Sort by name / date / size, asc/desc, with keyset cursor pagination
 - Multi-select with bulk actions (star, unstar, move, trash, restore, delete forever) via `POST /api/files/bulk`
 - Right preview panel: metadata, text content preview + inline edit for docs, version history, per-file activity
+- Per-file comments: any viewer+ member can post (≤1,000 chars, `@name` mentions highlighted — simulated, no email sent); authors edit their own, editors/owner resolve/reopen threads, author/owner soft-delete; comment counts show as badges in list/grid and the preview panel
 
 ### Sharing
 - Share links with expiry (1/7/30 days or never) and optional password; public landing page at `/s/:token`
@@ -95,7 +96,7 @@ All seeded accounts share the password **`Demo1234!`** (bcrypt-hashed in the DB)
 
 Seeded share links: `/s/bxdemo_q3launchplan7f3ka9` (open), `/s/bxdemo_cabintrip8d2me4` (open, no expiry), `/s/bxdemo_presskit5t9qw2` (password `press2026`), `/s/bxdemo_olddeck3x7pz1` (expired → 410).
 
-Seed counts (verified by running `npm run seed` twice): **6 users, 57 files/folders, 4 shares, 3 smart collections, 10 activity events.**
+Seed counts (verified by running `npm run seed` twice): **6 users, 57 files/folders, 4 shares, 3 smart collections, 4 comments, 10 activity events.**
 
 ## Checks
 
@@ -132,6 +133,8 @@ All responses use the envelope `{ ok: true, data, meta? }` or `{ ok: false, erro
 | POST | `/api/files/:id/copy` | yes | Deep copy subtree | 403 viewer |
 | POST | `/api/files/:id/restore` | yes | Restore from trash | 400 not trashed, 409 name conflict |
 | POST | `/api/files/bulk` | yes | Bulk trash/restore/star/unstar/move/deleteForever (≤50 ids) | per-item failures in `data.failed` |
+| GET/POST | `/api/files/:id/comments` | yes | Comment thread (newest first, cursor) / post comment | 404 hidden/trashed, 400 empty/overlong body |
+| PATCH/DELETE | `/api/files/:id/comments/:cid` | yes | Edit own / resolve-reopen (editor+) / soft-delete (author or owner) | 403 non-author edit, viewer resolve; 404 foreign comment |
 | GET | `/api/files/:id/versions` | yes | Version history (newest first) | 404 hidden |
 | POST | `/api/files/:id/versions/:vid/restore` | yes | Restore a version (current kept as new version) | 403 viewer |
 | GET/POST | `/api/files/:id/members` | yes | List members / invite by email+role | 404 unknown email, 409 duplicate |

@@ -1,10 +1,11 @@
 import type { Types } from "mongoose";
 import type { FileItemDoc } from "@/models/FileItem";
+import type { CommentDoc } from "@/models/Comment";
 import type { UserDoc } from "@/models/User";
 import type { ShareDoc } from "@/models/Share";
 import type { ActivityDoc } from "@/models/Activity";
 import type { CollectionDoc } from "@/models/Collection";
-import type { PublicUser, FileDTO, ShareDTO, ActivityDTO, CollectionDTO } from "@/lib/domain/types";
+import type { PublicUser, FileDTO, ShareDTO, ActivityDTO, CollectionDTO, CommentDTO } from "@/lib/domain/types";
 
 /** Mongoose 9 InferSchemaType omits _id; lean docs always carry it. */
 export type WithId<T> = T & { _id: Types.ObjectId };
@@ -42,7 +43,7 @@ export function myRoleFor(doc: { ownerId: unknown; members?: { userId: unknown; 
   return null;
 }
 
-export function fileDTO(doc: WithId<FileItemDoc>, userId: string, roleOverride?: MyRole): FileDTO {
+export function fileDTO(doc: WithId<FileItemDoc>, userId: string, roleOverride?: MyRole, commentCount = 0): FileDTO {
   const role = roleOverride ?? myRoleFor(doc, userId) ?? "viewer";
   return {
     id: idStr(doc._id),
@@ -57,6 +58,23 @@ export function fileDTO(doc: WithId<FileItemDoc>, userId: string, roleOverride?:
     myRole: role,
     memberCount: (doc.members ?? []).length,
     versionCount: (doc.versions ?? []).length,
+    commentCount,
+    createdAt: iso(doc.createdAt),
+    updatedAt: iso(doc.updatedAt),
+  };
+}
+
+export function commentDTO(doc: WithId<CommentDoc>, userId: string, canResolve: boolean): CommentDTO {
+  return {
+    id: idStr(doc._id),
+    fileId: idStr(doc.fileId),
+    authorId: idStr(doc.authorId),
+    authorName: doc.authorName ?? "",
+    body: doc.body,
+    resolvedAt: doc.resolvedAt ? iso(doc.resolvedAt) : null,
+    resolvedBy: doc.resolvedBy ? idStr(doc.resolvedBy) : null,
+    isMine: idStr(doc.authorId) === userId,
+    canResolve,
     createdAt: iso(doc.createdAt),
     updatedAt: iso(doc.updatedAt),
   };
