@@ -6,6 +6,7 @@ export const ACTIVITY_TYPES = [
   "file.version_restored", "share.created", "share.revoked", "share.downloaded",
   "member.added", "member.removed", "member.role_changed", "collection.created",
   "collection.deleted", "plan.upgraded", "user.registered",
+  "comment.added", "comment.edited", "comment.resolved", "comment.reopened", "comment.deleted",
 ] as const;
 export type ActivityType = (typeof ACTIVITY_TYPES)[number];
 

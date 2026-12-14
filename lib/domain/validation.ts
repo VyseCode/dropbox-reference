@@ -91,6 +91,20 @@ export const bulkFilesSchema = z.object({
   parentId: objectId.nullable().optional(),
 }).strict().refine((v) => v.action !== "move" || v.parentId !== undefined, { message: "parentId required for move" });
 
+export const createCommentSchema = z.object({
+  body: z.string().trim().min(1).max(1000),
+}).strict();
+
+export const patchCommentSchema = z.object({
+  body: z.string().trim().min(1).max(1000).optional(),
+  resolved: z.boolean().optional(),
+}).strict().refine((v) => Object.keys(v).length > 0, { message: "Empty patch" });
+
+export const listCommentsQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).optional(),
+  cursor: z.string().max(500).optional(),
+}).strict();
+
 export const activityQuerySchema = z.object({
   fileId: objectId.optional(),
   limit: z.coerce.number().int().min(1).optional(),
